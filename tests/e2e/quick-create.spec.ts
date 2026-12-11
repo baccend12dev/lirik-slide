@@ -1,0 +1,164 @@
+import { expect, test } from '@playwright/test';
+import JSZip from 'jszip';
+import { readFile } from 'node:fs/promises';
+import { originalLyrics } from '../fixtures/lyrics';
+
+test('pastes lyrics, repeats a section, previews a preset and downloads an editable deck', async ({ page }) => {
+  await page.goto('/');
+  const exportButton = page.getByRole('button', { name: 'Ekspor PPTX' });
+  await expect(exportButton).toBeDisabled();
+  await page.getByLabel('Judul lagu').fill('Angin Desa');
+  await page.getByLabel('Lirik lagu').fill(originalLyrics);
+  await page.getByRole('button', { name: 'Susunan lagu' }).click();
+  await page.getByLabel('Bagian untuk ditambahkan').selectOption('Chorus:1');
+  await page.getByRole('dialog').getByRole('button', { name: 'Tambah', exact: true }).click();
+  await page.getByRole('button', { name: 'Terapkan susunan' }).click();
+  await page.getByRole('button', { name: 'Midnight Blue' }).click();
+  await page.getByRole('button', { name: 'Slide 4', exact: true }).click();
+  const stage = page.getByRole('region', { name: 'Pratinjau slide' });
+  await expect(stage).toContainText('Kita titipkan rindu pada angin');
+  await expect(stage.locator('.slide-surface')).toHaveCSS('background-color', 'rgb(20, 45, 85)');
+
+  const downloadStarted = page.waitForEvent('download');
+  await exportButton.click();
+  const download = await downloadStarted;
+  expect(download.suggestedFilename()).toBe('Angin Desa.pptx');
+  const deck = await JSZip.loadAsync(await readFile((await download.path())!));
+  const slide = await deck.file('ppt/slides/slide4.xml')!.async('string');
+  expect(slide).toContain('<p:txBody>');
+  expect(slide).toContain('Kita titipkan rindu pada angin');
+  expect(slide).toContain('val="142D55"');
+});
+
+test('edits, adds, reorders and deletes slides; undo and regeneration preserve intent', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Lirik lagu').fill(originalLyrics);
+  const stage = page.getByRole('region', { name: 'Pratinjau slide' });
+  await page.getByRole('button', { name: 'Edit slide ini' }).click();
+  await page.getByLabel('Teks slide').fill('Pagi menyapa kita');
+  await page.getByRole('button', { name: 'Simpan slide' }).click();
+  await expect(stage).toContainText('Pagi menyapa kita');
+  await page.getByRole('button', { name: 'Tambah slide' }).click();
+  await page.getByLabel('Teks slide').fill('Langkah beriringan');
+  await page.getByRole('button', { name: 'Simpan slide' }).click();
+  await page.getByRole('button', { name: 'Geser slide lebih awal' }).click();
+  await expect(page.getByRole('button', { name: 'Slide 1', exact: true })).toHaveAttribute('aria-current', 'true');
+  await page.getByRole('button', { name: 'Hapus slide ini' }).click();
+  await expect(stage).toContainText('Pagi menyapa kita');
+  await page.getByRole('button', { name: 'Urungkan' }).click();
+  await expect(stage).toContainText('Langkah beriringan');
+  await page.getByLabel('Lirik lagu').fill('Bayang laut pada fajar');
+  await expect(stage).toContainText('Langkah beriringan');
+  await page.getByRole('button', { name: 'Buat ulang slide' }).click();
+  await page.getByRole('button', { name: 'Batal' }).click();
+  await expect(stage).toContainText('Langkah beriringan');
+  await page.getByRole('button', { name: 'Buat ulang slide' }).click();
+  await page.getByRole('button', { name: 'Ganti slide' }).click();
+  await expect(stage).toContainText('Bayang laut pada fajar');
+});
+
+test('navigates and blacks out fullscreen presentation; exits back to the operator', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Lirik lagu').fill(originalLyrics);
+  const present = page.getByRole('button', { name: 'Tayangkan' });
+  await present.click();
+  const output = page.getByRole('dialog', { name: 'Tayangan lirik' });
+  await expect(output).toContainText('Pagi menyala di ujung desa');
+  await page.keyboard.press('ArrowRight');
+  await expect(output).toContainText('Kita titipkan rindu pada angin');
+  await page.keyboard.press('b');
+  await expect(output.locator('.projection')).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('b');
+  await expect(output).toContainText('Pagi menyala di ujung desa');
+  await page.keyboard.press('Escape');
+  await expect(output).toHaveCount(0);
+  await expect(present).toBeFocused();
+});
+
+test('sets slide title placement by keyboard, shows it in playback, and exports it as editable text', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Judul lagu').fill('Angin Desa');
+  await page.getByLabel('Lirik lagu').fill(originalLyrics);
+  const stage = page.getByRole('region', { name: 'Pratinjau slide' });
+  const hidden = page.getByRole('radio', { name: 'Sembunyikan judul' });
+  await expect(hidden).toBeChecked();
+  await expect(stage.locator('.slide-title')).toHaveCount(0);
+  await hidden.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Judul di kanan bawah' })).toBeChecked();
+  await expect(stage.locator('.slide-title')).toHaveText('Angin Desa');
+  await expect(stage.locator('.slide-title')).toHaveCSS('text-align', 'right');
+
+  await page.getByRole('button', { name: 'Tayangkan' }).click();
+  await expect(page.getByRole('dialog', { name: 'Tayangan lirik' }).locator('.slide-title')).toHaveText('Angin Desa');
+  await page.keyboard.press('Escape');
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Ekspor PPTX' }).click();
+  const download = await started;
+  const deck = await JSZip.loadAsync(await readFile((await download.path())!));
+  const slide = await deck.file('ppt/slides/slide1.xml')!.async('string');
+  expect(slide.match(/<p:txBody>/g)).toHaveLength(2);
+  expect(slide).toContain('name="Judul lagu"');
+  expect(slide).toContain('<a:t>Angin Desa</a:t>');
+  await hidden.focus();
+  await page.keyboard.press('Space');
+  await expect(stage.locator('.slide-title')).toHaveCount(0);
+});
+
+test('fits a mobile viewport and blocks export when text overflows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByLabel('Lirik lagu').fill('Malam panjang memberi ruang '.repeat(160));
+  await expect(page.getByText('1 slide meluap.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ekspor PPTX' })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('validates image uploads, persists a local background and embeds it without rasterizing lyrics', async ({ page }) => {
+  await page.goto('/');
+  const input = page.locator('input[type=file]');
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('<svg/>') });
+  await expect(page.getByText('Pilih gambar PNG atau JPEG yang valid.')).toBeVisible();
+  const background = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 900;
+    const context = canvas.getContext('2d')!;
+    const gradient = context.createLinearGradient(0, 0, 1600, 900);
+    gradient.addColorStop(0, '#142d55');
+    gradient.addColorStop(1, '#38234f');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 1600, 900);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await input.setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: Buffer.from(background, 'base64') });
+  await expect(page.getByRole('button', { name: 'Hapus gambar' })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Hapus gambar' })).toBeEnabled();
+  const start = performance.now();
+  await page.getByLabel('Lirik lagu').fill(Array.from({ length: 100 }, () => 'Cahaya kembali').join('\n\n'));
+  await expect(page.getByText('100 slide', { exact: true })).toBeVisible();
+  const readyMs = Math.round(performance.now() - start);
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Ekspor PPTX' }).click();
+  const download = await started;
+  const deckBytes = await readFile((await download.path())!);
+  const exportMs = Math.round(performance.now() - start - readyMs);
+  await download.saveAs(test.info().outputPath('image-qa.pptx'));
+  console.log(`100-slide fixture: ${readyMs} ms paste-to-ready, ${exportMs} ms export/download, ${deckBytes.length} bytes`);
+  const zip = await JSZip.loadAsync(deckBytes);
+  const slide = await zip.file('ppt/slides/slide1.xml')!.async('string');
+  const layouts = await Promise.all(zip.file(/^ppt\/slideLayouts\/slideLayout\d+\.xml$/).map(file => file.async('string')));
+  expect(layouts.some(layout => layout.includes('<p:pic>'))).toBe(true);
+  expect(zip.file(/^ppt\/media\/[^/]+$/)).toHaveLength(1);
+  expect(zip.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(100);
+  expect(slide).toContain('<p:txBody>');
+  expect(slide).toContain('Cahaya kembali');
+  await page.getByRole('button', { name: 'Hapus gambar' }).click();
+  await expect(input).toBeEnabled();
+  await page.reload();
+  await expect(input).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Hapus gambar' })).toHaveCount(0);
+});

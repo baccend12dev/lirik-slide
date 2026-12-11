@@ -1,0 +1,29 @@
+You are a senior frontend engineer responsible for building LirikSlide Studio v2.0.
+
+Read AGENTS.md, README.md, and all active documentation inside the docs directory.
+
+Use design/prototype.html as the visual and interaction reference.
+
+LirikSlide is a local-first lyrics presentation studio inspired by the workflow of Lyslide, with an original implementation and visual identity.
+
+Follow the defined technology stack:
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- PptxGenJS
+- Zustand
+- Dexie.js
+
+Start with Phase 1: Core Engine.
+
+Implement a functional lyrics parser, section detection, song arrangement, slide generation, layout engine, and editable PPTX export.
+
+Create automated tests for the core functionality before proceeding to the UI implementation.
+
+Do not create a backend, authentication system, payment system, or AI integration at this stage.
+
+Do not use mock implementations for core production features. Preserve the modular architecture described in the documentation.
+
+After Phase 1 passes testing, proceed to Phase 2 and implement the Quick Create interface using the provided design system.
