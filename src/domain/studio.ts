@@ -3,8 +3,10 @@ import { defaultStyle } from '../templates/presets';
 
 export type LibrarySong = { id: string; draft: EditorDraft; updatedAt: number };
 export type SetlistEntry = { id: string; songId: string; styleOverride?: Partial<Style> };
+export type SongGap = 'black' | 'white';
 export type Project = {
   id: string; title: string; entries: SetlistEntry[]; activeEntryId?: string; style: Style; updatedAt: number;
+  songGap?: SongGap;
 };
 export type StudioAsset = { id: string; blob: Blob };
 export type StudioData = { songs: LibrarySong[]; projects: Project[]; activeProjectId?: string; assets: StudioAsset[] };

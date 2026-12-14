@@ -52,9 +52,11 @@ export function createDeck(title: string, slides: readonly ResolvedSlide[], asse
       paraSpaceAfter: 0,
       paraSpaceBefore: 0,
     } as const;
-    slide.addText(lines.join('\n'), {
-      ...textOptions, ...boxIn, fontSize: fontPt, lineSpacing: linePt, objectName: 'Lirik',
-    });
+    if (lines.length) {
+      slide.addText(lines.join('\n'), {
+        ...textOptions, ...boxIn, fontSize: fontPt, lineSpacing: linePt, objectName: 'Lirik',
+      });
+    }
     if (item.title) {
       const heading = item.title;
       slide.addText(heading.lines.join('\n'), {

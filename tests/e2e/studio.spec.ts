@@ -97,6 +97,46 @@ test('reuses, duplicates and deletes library songs and projects without dropping
   await expect(page.getByText('Bintang Timur', { exact: true })).toHaveCount(0);
 });
 
+test('persists the optional gap and includes it in playback and the single setlist PPTX', async ({ page }) => {
+  await createProject(page, 'Set Jeda');
+  await addSong(page, 'Kebun', 'Daun jatuh di kebun');
+  await addSong(page, 'Terang', 'Langit kembali terang');
+  const scope = page.getByLabel('Cakupan tayangan dan ekspor');
+  const white = page.getByRole('radio', { name: 'Putih', exact: true });
+  const gap = page.getByRole('button', { name: 'Slide 2, jeda lagu' });
+  await scope.selectOption('setlist');
+  await expect(page.getByRole('radio', { name: 'Tanpa jeda' })).toBeChecked();
+  await expect(gap).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Hitam', exact: true }).check();
+  await gap.click();
+  const preview = page.getByRole('region', { name: 'Pratinjau slide' });
+  await expect(preview.locator('.slide-surface')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await white.check();
+  await expect(page.getByText('Tersimpan di perangkat ini')).toBeVisible();
+  await page.reload();
+  await scope.selectOption('setlist');
+  await expect(white).toBeChecked();
+  await gap.click();
+  await page.getByRole('button', { name: 'Tayangkan' }).click();
+  const output = page.getByRole('dialog', { name: 'Tayangan lirik' });
+  await expect(output.locator('.slide-surface')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(output.locator('.slide-text')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(output).toContainText('Langit kembali terang');
+  await page.keyboard.press('Escape');
+  const { download, deck } = await downloadDeck(page);
+  await download.saveAs(test.info().outputPath('jeda-qa.pptx'));
+  expect(download.suggestedFilename()).toBe('Set Jeda.pptx');
+  expect(deck.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(3);
+  expect(await deck.file('ppt/slides/slide1.xml')!.async('string')).toContain('Daun jatuh di kebun');
+  const separator = await deck.file('ppt/slides/slide2.xml')!.async('string');
+  expect(separator).toContain('val="FFFFFF"');
+  expect(separator).not.toContain('<p:txBody>');
+  expect(await deck.file('ppt/slides/slide3.xml')!.async('string')).toContain('Langit kembali terang');
+  await scope.selectOption('song');
+  expect((await downloadDeck(page)).deck.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(1);
+});
+
 test('loads the production Studio offline and exports after reload without downloading the exporter first', async ({ page, context }) => {
   await createProject(page, 'Tanpa Jaringan');
   await addSong(page, 'Hening', 'Di beranda angin perlahan');

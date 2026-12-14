@@ -64,5 +64,6 @@ export const createEditor = (draft: EditorDraft = emptyDraft) => create<Editor>(
 export const useEditor = createEditor();
 
 export function manualLines(text: string): string[] {
-  return normalizeLyrics(text).split('\n');
+  const normalized = normalizeLyrics(text);
+  return normalized ? normalized.split('\n') : [];
 }

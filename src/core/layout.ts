@@ -58,7 +58,7 @@ function fitText(source: readonly string[], boxIn: ResolvedText['boxIn'], style:
 
 export function resolveSlides(contents: readonly SlideContent[], style: Style, measure: MeasureText, songTitle = ''): ResolvedSlide[] {
   const { marginIn, titlePosition = 'hidden' } = style;
-  const bounds = { x: marginIn, y: marginIn, w: slideWidth - 2 * marginIn, h: slideHeight - 2 * marginIn };
+  const bounds = Object.freeze({ x: marginIn, y: marginIn, w: slideWidth - 2 * marginIn, h: slideHeight - 2 * marginIn });
   const showTitle = titlePosition !== 'hidden' && Boolean(songTitle.trim());
   const top = titlePosition.startsWith('top');
   const titleHeight = 0.65;
@@ -76,8 +76,9 @@ export function resolveSlides(contents: readonly SlideContent[], style: Style, m
   }) : undefined;
   const resolvedStyle = Object.freeze({ ...style });
   return contents.map(content => {
-    const lyrics = fitText(content.lines, boxIn, resolvedStyle, measure);
-    return Object.freeze({ ...content, ...lyrics, style: resolvedStyle, title, overflow: lyrics.overflow || Boolean(title?.overflow) });
+    const slideTitle = content.lines.length ? title : undefined;
+    const lyrics = fitText(content.lines, slideTitle ? boxIn : bounds, resolvedStyle, measure);
+    return Object.freeze({ ...content, ...lyrics, style: resolvedStyle, title: slideTitle, overflow: lyrics.overflow || Boolean(slideTitle?.overflow) });
   });
 }
 

@@ -115,6 +115,32 @@ test('fits a mobile viewport and blocks export when text overflows', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('inserts an intentional text-free slide with the song background and no title', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Judul lagu').fill('Danau di Pagi Hari');
+  await page.getByLabel('Lirik lagu').fill('Riak air membawa sunyi');
+  await page.getByRole('radio', { name: 'Sembunyikan judul' }).focus();
+  await page.keyboard.press('ArrowRight');
+  const preview = page.getByRole('region', { name: 'Pratinjau slide' });
+  await expect(preview.locator('.slide-title')).toHaveText('Danau di Pagi Hari');
+  await page.getByRole('button', { name: 'Tambah slide' }).click();
+  await page.getByLabel('Teks slide').fill('  \n ');
+  await page.getByRole('button', { name: 'Simpan slide kosong' }).click();
+  await expect(page.getByRole('button', { name: 'Slide 2, kosong' })).toHaveAttribute('aria-current', 'true');
+  await expect(preview.locator('.slide-text')).toHaveCount(0);
+  await expect(preview.locator('.slide-surface')).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Ekspor PPTX' }).click();
+  const download = await started;
+  const deck = await JSZip.loadAsync(await readFile((await download.path())!));
+  expect(await deck.file('ppt/slides/slide1.xml')!.async('string')).toContain('Riak air membawa sunyi');
+  const blank = await deck.file('ppt/slides/slide2.xml')!.async('string');
+  expect(blank).not.toContain('<p:txBody>');
+  expect(blank).toContain('val="101010"');
+  await page.getByRole('button', { name: 'Urungkan' }).click();
+  await expect(page.getByRole('button', { name: 'Slide 2, kosong' })).toHaveCount(0);
+});
+
 test('validates image uploads, persists a local background and embeds it without rasterizing lyrics', async ({ page }) => {
   await page.goto('/');
   const input = page.locator('input[type=file]');

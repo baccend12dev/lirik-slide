@@ -10,14 +10,16 @@ function Thumbnail({ slide, asset, selected, index, onSelect, reorder }: {
   slide: ResolvedSlide; asset?: PreviewAsset; selected: boolean; index: number; onSelect: () => void; reorder: boolean;
 }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: slide.id, disabled: !reorder });
+  const label = slide.sectionId === 'song-gap' ? 'Jeda lagu' : !slide.lines.length ? 'Kosong' : '';
   return <li className="thumbnail" ref={setNodeRef}
     style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 2 : undefined }}>
     <button className="thumbnail-slide" aria-current={selected ? 'true' : undefined}
-      aria-label={`Slide ${index + 1}${slide.overflow ? ', teks meluap' : ''}`} onClick={onSelect}>
+      aria-label={`Slide ${index + 1}${label ? `, ${label.toLowerCase()}` : ''}${slide.overflow ? ', teks meluap' : ''}`} onClick={onSelect}>
       <SlideView slide={slide} asset={asset} thumbnail />
     </button>
     <div className="thumbnail-meta">
       <span>{String(index + 1).padStart(2, '0')}</span>
+      {label && <span>{label}</span>}
       {slide.overflow && <TriangleAlert size={13} className="warning" aria-hidden />}
       {reorder && <button className="grip" ref={setActivatorNodeRef} {...attributes} {...listeners}
         aria-label={`Urutkan slide ${index + 1}`}><GripHorizontal size={16} /></button>}

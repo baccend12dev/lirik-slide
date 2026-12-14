@@ -29,6 +29,6 @@ export function SlideView({ slide, asset, thumbnail = false, emptyHint = 'Tempel
     backgroundImage: asset && asset.id === style.assetId ? `url("${asset.url}")` : undefined,
   }}>
     {title && <SlideText text={title} align={title.align} kind="title" />}
-    <SlideText text={slide} align={style.align} kind="lyrics" />
+    {!!slide.lines.length && <SlideText text={slide} align={style.align} kind="lyrics" />}
   </div>;
 }

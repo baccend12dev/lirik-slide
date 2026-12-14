@@ -172,7 +172,9 @@ function StudioEditor({ library, navigation, offlineReady }: {
   return <SongWorkspace key={project?.id ?? 'no-project'} navigation={navigation} offlineReady={offlineReady}
     useSongEditor={editor} slideStyle={inheritedStyle} assets={images.assets}
     studio={{ sidebar, hasProject: Boolean(project), activeEntryId: song ? entry?.id : undefined,
-      projectTitle: project?.title.trim() || 'Setlist', getSetlistSlides, storageStatus, appearanceSettings }}
+      projectTitle: project?.title.trim() || 'Setlist', songGap: project?.songGap,
+      onSongGap: songGap => updateProject(item => ({ ...item, songGap, updatedAt: Date.now() })),
+      getSetlistSlides, storageStatus, appearanceSettings }}
     appearance={{
       style: inspectorStyle,
       asset: inspectorStyle.assetId ? images.assets.get(inspectorStyle.assetId) : undefined,

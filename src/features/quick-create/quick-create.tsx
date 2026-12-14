@@ -13,6 +13,7 @@ import { resolveSlides } from '../../core/layout';
 import { parseSong } from '../../core/parser';
 import { manualLines, useEditor, type createEditor } from '../../stores/editor';
 import type { ResolvedSlide, Style } from '../../domain/types';
+import type { SongGap } from '../../domain/studio';
 import { Presentation } from '../presentation/presentation';
 import { Appearance } from './appearance';
 import { ArrangementDialog } from './arrangement-dialog';
@@ -30,10 +31,17 @@ type StudioControls = {
   hasProject: boolean;
   activeEntryId?: string;
   projectTitle: string;
+  songGap?: SongGap;
+  onSongGap: (gap: SongGap | undefined) => void;
   getSetlistSlides: () => readonly ResolvedSlide[];
   storageStatus: ReactNode;
   appearanceSettings: ReactNode;
 };
+const gapOptions = [
+  { value: undefined, label: 'Tanpa jeda' },
+  { value: 'black', label: 'Hitam' },
+  { value: 'white', label: 'Putih' },
+] as const;
 
 export function QuickCreate(props: WorkspaceProps) {
   const editor = useEditor();
@@ -119,7 +127,6 @@ export function SongWorkspace({ useSongEditor, navigation, offlineReady, slideSt
   }
 
   function saveSlide() {
-    if (!slideDraft.trim()) return;
     const lines = manualLines(slideDraft);
     const next = [...contents];
     if (dialog === 'edit') {
@@ -186,14 +193,26 @@ export function SongWorkspace({ useSongEditor, navigation, offlineReady, slideSt
             <p>Pratinjau slide <span aria-hidden="true">·</span> 16:9</p></div>
           <span className="slide-count">{slides.length} slide</span>
         </div>
-        {studio?.hasProject && <label className="preview-scope">Cakupan tayangan dan ekspor
-          <select value={scope} onChange={event => {
-            setScope(event.target.value === 'setlist' ? 'setlist' : 'song');
-            setSetlistIndex(0);
-          }}>
-            <option value="song">Lagu ini</option><option value="setlist">Seluruh setlist</option>
-          </select>
-        </label>}
+        {studio?.hasProject && <div className="setlist-preview-options">
+          <label className="preview-scope">Cakupan tayangan dan ekspor
+            <select value={scope} onChange={event => {
+              setScope(event.target.value === 'setlist' ? 'setlist' : 'song');
+              setSetlistIndex(0);
+            }}>
+              <option value="song">Lagu ini</option><option value="setlist">Seluruh setlist</option>
+            </select>
+          </label>
+          {setlistMode && <fieldset className="song-gap">
+            <legend>Jeda antar lagu</legend>
+            <div className="song-gap-options">
+              {gapOptions.map(({ value, label }) => <label key={label}>
+                <input type="radio" name="song-gap" value={value ?? 'none'} checked={studio.songGap === value}
+                  onChange={() => studio.onSongGap(value)} />
+                <span>{label}</span>
+              </label>)}
+            </div>
+          </fieldset>}
+        </div>}
         <div className="preview-mat" role="region" aria-label="Pratinjau slide">
           <SlideView slide={current} asset={slideAsset} emptyHint={editable ? undefined : 'Buat proyek atau tambah lagu untuk memulai.'} />
         </div>
@@ -248,13 +267,14 @@ export function SongWorkspace({ useSongEditor, navigation, offlineReady, slideSt
       </div>
     </Modal>}
     {(dialog === 'edit' || dialog === 'add') && <Modal title={dialog === 'edit' ? 'Edit slide' : 'Tambah slide'}
-      description="Teks ini hanya mengubah slide, bukan lirik sumber." onClose={() => setDialog(null)}>
+      description="Perubahan tidak mengubah lirik sumber. Kosongkan teks untuk membuat slide tanpa lirik atau judul."
+      onClose={() => setDialog(null)}>
       <form onSubmit={event => { event.preventDefault(); saveSlide(); }}>
         <label className="field" htmlFor="slide-lyrics">Teks slide</label>
         <textarea id="slide-lyrics" data-autofocus rows={5} value={slideDraft} onChange={event => setSlideDraft(event.target.value)} />
         <div className="dialog-actions">
           <Button onClick={() => setDialog(null)}>Batal</Button>
-          <Button variant="default" type="submit" disabled={!slideDraft.trim()}>Simpan slide</Button>
+          <Button variant="default" type="submit">{slideDraft.trim() ? 'Simpan slide' : 'Simpan slide kosong'}</Button>
         </div>
       </form>
     </Modal>}

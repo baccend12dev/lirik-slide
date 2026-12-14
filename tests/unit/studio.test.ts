@@ -35,3 +35,24 @@ it('chooses a neighboring occurrence when removed and deletes all references to 
   expect(data.songs).toEqual([]);
   expect(data.projects[0]).toMatchObject({ entries: [{ id: 'second', songId: 'another' }], activeEntryId: 'second' });
 });
+
+it('inserts one solid separator only between setlist entries that have slides, including repeats', () => {
+  const empty = { ...librarySong, id: 'empty', draft: emptyDraft };
+  const project = {
+    ...newProject('project', 'Malam'),
+    songGap: 'black' as const,
+    entries: [
+      { id: 'empty-first', songId: 'empty' }, { id: 'first', songId: 'song' },
+      { id: 'empty-middle', songId: 'empty' }, { id: 'repeat', songId: 'song' },
+      { id: 'empty-last', songId: 'empty' },
+    ],
+  };
+  project.style.assetId = 'image';
+  project.style.titlePosition = 'top-left';
+  const measure = (line: string) => line.length * 20;
+  const slides = compileSetlist(project, [librarySong, empty], measure);
+  expect(slides.map(slide => slide.lines)).toEqual([[lyrics], [], [lyrics]]);
+  expect(slides[1]).toMatchObject({ title: undefined, style: { background: '#000000', assetId: undefined } });
+  expect(compileSetlist({ ...project, songGap: undefined }, [librarySong, empty], measure)).toHaveLength(2);
+  expect(compileSetlist({ ...project, entries: project.entries.slice(0, 2) }, [librarySong, empty], measure)).toHaveLength(1);
+});

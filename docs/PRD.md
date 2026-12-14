@@ -22,10 +22,10 @@ Studio: proyek, daftar lagu, arrangement per lagu, style proyek dan override per
 | F03 | Section dan arrangement | 1 | Verse/Chorus/Bridge dikenali; pengulangan menggunakan referensi bagian |
 | F04 | PPTX editable | 1 | File valid, teks native, rasio 16:9 dan urutan benar |
 | F05 | Preview & template | 2 | Preview mengikuti perubahan; 6 preset; thumbnail dapat dipilih |
-| F06 | Edit slide | 2 | Edit, tambah, hapus, urutkan, undo; regenerasi meminta konfirmasi bila ada edit manual |
+| F06 | Edit slide | 2 | Edit, tambah (termasuk slide kosong), hapus, urutkan, undo; regenerasi meminta konfirmasi bila ada edit manual |
 | F07 | Style | 2 | Font, warna, alignment, margin, background sendiri, auto-fit |
 | F08 | Fullscreen | 2 | Next/prev, Escape, blackout; tanpa UI operator di layar tayang |
-| F09 | Studio/setlist | 3 | Banyak lagu, reorder, export satu lagu atau seluruh proyek |
+| F09 | Studio/setlist | 3 | Banyak lagu, reorder, ekspor satu lagu atau seluruh proyek ke satu PPTX; jeda antar lagu opsional |
 | F10 | Local library | 3 | Simpan/buka/duplikasi/hapus lagu dan proyek; autosave; backup JSON |
 | F11 | Offline | 3 | Setelah cache siap, reload dan ekspor PPTX tanpa jaringan |
 | F12 | Dual screen | 4 | Jendela output terpisah dan sinkron; fallback jika popup diblokir |
